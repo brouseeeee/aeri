@@ -35,8 +35,22 @@ function glassMode(value) {
   return null;
 }
 
+const glassRange = document.getElementById('glassRange');
+const glassEditor = document.getElementById('glassEditor');
+function paintGlass(value) {
+  glassRange.value = value;
+  document.getElementById('glassPercent').textContent = value + '%';
+  stage.style.setProperty('--tint', String(1 - value / 100));
+  glassRange.style.setProperty('--filled', value + '%');
+}
+function closeGlassEditor() {
+  glassEditor.hidden = true;
+  stage.classList.remove('editing-glass');
+}
+
 function applyLayout(layout) {
   if (!layout) return;
+  if (Number.isInteger(layout.glassTransparency) && glassEditor.hidden) paintGlass(layout.glassTransparency);
   if (layout.side === 'left' || layout.side === 'right') stage.dataset.side = layout.side;
   if (layout.vertical === 'top' || layout.vertical === 'bottom') {
     stage.dataset.vertical = layout.vertical;
@@ -433,7 +447,6 @@ function handleState(state) {
     optimisticStateUntil = 0;
   }
   widget.classList.toggle('playing', uiPlaying);
-  updateControlState();
 
   const nextTrackId = [state.source, state.title, state.artist, state.album].join('\u001f');
   const trackChanged = nextTrackId !== trackId;
@@ -442,6 +455,7 @@ function handleState(state) {
     trackId = nextTrackId;
     updateMeta(state);
   }
+  updateControlState();
 
   const reported = clamp(
     Number(state.position) || 0,
@@ -848,6 +862,23 @@ window.glass.onSeek((payload) => {
   }
 });
 
+if (stage.dataset.theme === 'liquid') {
+  window.glass.onEditGlass((value) => {
+    paintGlass(value);
+    glassEditor.hidden = false;
+    stage.classList.add('editing-glass');
+    glassRange.focus({ preventScroll: true });
+  });
+  glassRange.addEventListener('input', () => paintGlass(glassRange.valueAsNumber));
+  glassRange.addEventListener('change', () => window.glass.setTransparency(glassRange.valueAsNumber));
+  glassRange.addEventListener('pointerdown', () => beginPointerInteraction());
+  glassRange.addEventListener('lostpointercapture', () => endPointerInteraction(null));
+  document.getElementById('glassDone').addEventListener('click', closeGlassEditor);
+  glassEditor.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' || event.key === 'Enter') closeGlassEditor();
+  });
+}
+
 window.glass.onLayout((layout) => {
   applyLayout(layout);
   updateVolumeUi();
@@ -899,6 +930,7 @@ window.glass.onVisibility((visible) => {
     return;
   }
 
+  closeGlassEditor();
   widgetVisible = false;
   clearTimeout(progressTimer);
   progressTimer = null;
