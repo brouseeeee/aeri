@@ -18,7 +18,7 @@
   & .meta {position:absolute;left:25px;top:15px;width:265px;padding:0;text-align:left}
   & .title {font:590 14px/17px "SF Pro",system-ui;letter-spacing:-.2px;color:#ffffffd9}
   & .artist {margin:0;font:510 12px/18px "SF Pro",system-ui;color:#ffffff55;letter-spacing:-.08px}
-  & .ctrl {position:absolute;top:66px;width:45px;height:45px;background:#ffffff02;transition:scale .18s,filter .18s,background .18s}
+  & .ctrl {position:absolute;top:65.5px;width:45px;height:45px;background:#ffffff02;transition:scale .18s,filter .18s,background .18s}
   & .ctrl:hover {background:#ffffff18;scale:1.05}
   & .ctrl svg {width:27px;height:27px}
   & #previousButton {left:56px}
@@ -38,7 +38,7 @@
 }
 #stage[data-theme=liquid] .skip {
   & rect {display:none}
-  & path {d:path("M13 6 L3 12 L13 18 Z M23 6 L13 12 L23 18 Z");stroke:currentColor;stroke-linejoin:round}
+  & path {d:path("M12 6 L2 12 L12 18 Z M22 6 L12 12 L22 18 Z");stroke:currentColor;stroke-linejoin:round}
 }
 #stage[data-theme=liquid] #nextButton svg {transform:rotate(180deg)}
 #stage[data-theme=material] {
