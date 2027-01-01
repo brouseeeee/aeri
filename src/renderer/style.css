@@ -817,3 +817,7 @@ img {
     animation: none !important;
   }
 }
+
+/* Only the player is a window drag handle. Keep the entire volume column interactive. */
+#volumePanel { -webkit-app-region: no-drag; }
+#volume:focus-visible { outline: 2px solid #fff9; outline-offset: -3px; }

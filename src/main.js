@@ -18,7 +18,9 @@ const { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 // Keep these values in sync with the layout custom properties in style.css.
 const STAGE_PADDING = 20;
-const PANEL_GAP = 10;
+// Render at the original design dimensions, with a compact native window in DIP.
+const OVERLAY_SCALE = 0.5;
+const PANEL_GAP = 16;
 function customLayout() {
   return materialStyle
     ? { width: 460, height: 192, volume: 64, gap: 12 }
@@ -28,7 +30,7 @@ const WINDOWS10_WINDOW = { width: 568, height: 176 };
 const WINDOWS11_WINDOW = { width: 544, height: 178 };
 const PLAYER_WINDOWS11 = { width: 480 };
 const PLAYER_WINDOWS11_VOLUME = { width: 48 };
-const WINDOWS10_EDGE_GAP = { horizontal: 48, vertical: 56 };
+const WINDOWS10_EDGE_GAP = { horizontal: 24, vertical: 28 };
 const INITIAL_VISIBLE_MS = 4500;
 const LEAVE_VISIBLE_MS = 2000;
 const MOCK = process.argv.includes('--mock');
@@ -202,13 +204,16 @@ function panelRects(bounds) {
 function cursorInsidePanel() {
   if (!win || win.isDestroyed()) return false;
   const point = screen.getCursorScreenPoint();
-  const rects = panelRects(win.getBounds());
+  const bounds = win.getBounds();
+  const rects = panelRects({ x: 0, y: 0 });
+  const x = (point.x - bounds.x) / OVERLAY_SCALE;
+  const y = (point.y - bounds.y) / OVERLAY_SCALE;
   return [rects.player, rects.volume].filter(Boolean).some(
     (rect) =>
-      point.x >= rect.x &&
-      point.x <= rect.x + rect.width &&
-      point.y >= rect.y &&
-      point.y <= rect.y + rect.height
+      x >= rect.x &&
+      x < rect.x + rect.width &&
+      y >= rect.y &&
+      y < rect.y + rect.height
   );
 }
 
@@ -328,6 +333,11 @@ function setWidgetStyle(style) {
 }
 
 function windowSize() {
+  const { width, height } = designSize();
+  return { width: Math.ceil(width * OVERLAY_SCALE), height: Math.ceil(height * OVERLAY_SCALE) };
+}
+
+function designSize() {
   if (windows10Style) return WINDOWS10_WINDOW;
   if (windows11Style) return WINDOWS11_WINDOW;
   const { width, height, volume, gap } = customLayout();
@@ -726,6 +736,9 @@ function publishState(state) {
 }
 
 function publishVolume(payload) {
+  if (latestState && typeof payload.volume === 'number') {
+    latestState = { ...latestState, volume: payload.volume, muted: payload.muted ?? latestState.muted };
+  }
   observeVolumeChange(payload);
   send('widget:volume', payload);
 }
@@ -981,6 +994,7 @@ function createWindow() {
     alwaysOnTop: true,
     acceptFirstMouse: true,
     webPreferences: {
+      zoomFactor: OVERLAY_SCALE,
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       sandbox: true,
@@ -1024,6 +1038,7 @@ function createWindow() {
   loadRenderer();
 
   win.webContents.on('did-finish-load', () => {
+    win.webContents.setZoomFactor(OVERLAY_SCALE);
     rendererReady = true;
     log('renderer ready');
     const initialDisplay = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());

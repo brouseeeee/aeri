@@ -102,7 +102,7 @@ let timelineRestartTimer = null;
 let volumeDragging = false;
 let volumeLevel = 0.5;
 let muted = false;
-let lastVolumeLocalAt = 0;
+let lastVolumeLocalAt = -Infinity;
 let lastVolumeSendAt = 0;
 let lastVolumePercent = -1;
 
@@ -405,7 +405,7 @@ function handleState(state) {
     artistEl.textContent = window.glass ? 'Включите трек в любом плеере' : '';
     applyArt(null, null);
     updateControlState();
-    if (!volumeDragging && typeof state.volume === 'number') {
+    if (!volumeDragging && performance.now() - lastVolumeLocalAt > 450 && typeof state.volume === 'number') {
       setVolume(state.volume, state.muted);
     }
     updateProgress();
@@ -662,6 +662,20 @@ seekRow.addEventListener(
   { passive: false }
 );
 
+volume.tabIndex = 0;
+volume.setAttribute('aria-orientation', 'vertical');
+volume.addEventListener('keydown', (event) => {
+  const values = { ArrowUp: volumeLevel + .02, ArrowDown: volumeLevel - .02, Home: 0, End: 1 };
+  if (!Object.hasOwn(values, event.key)) return;
+  event.preventDefault();
+  const target = clamp(values[event.key], 0, 1);
+  if (muted && target > 0) window.glass.setMuted(false);
+  setVolume(target, muted && !target);
+  lastVolumeLocalAt = performance.now();
+  window.glass.setVolume(target);
+  flashVolumeTip();
+});
+
 volume.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
   event.preventDefault();
@@ -719,7 +733,7 @@ volume.addEventListener('lostpointercapture', () => {
   if (volumeDragging) finishVolume(null);
 });
 
-volume.addEventListener(
+volumePanel.addEventListener(
   'wheel',
   (event) => {
     event.preventDefault();
@@ -919,3 +933,18 @@ updateMeta({ title: 'Ничего не играет', artist: 'Включите 
 updateControlState();
 updateProgress();
 window.glass.requestState();
+
+// Keep the highlight local to the hovered surface. Never sample the desktop.
+if (stage.dataset.theme === 'liquid' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  for (const panel of [widget, volumePanel]) {
+    panel.addEventListener('pointermove', (event) => {
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--light-x', ((event.clientX - rect.left) / rect.width * 100) + '%');
+      panel.style.setProperty('--light-y', ((event.clientY - rect.top) / rect.height * 100) + '%');
+    });
+    panel.addEventListener('pointerleave', () => {
+      panel.style.removeProperty('--light-x');
+      panel.style.removeProperty('--light-y');
+    });
+  }
+}
