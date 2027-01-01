@@ -31,3 +31,16 @@ contextBridge.exposeInMainWorld('glass', {
   previous: () => ipcRenderer.send('glass:previous'),
   requestState: () => ipcRenderer.send('glass:requestState'),
 });
+
+// Both renderer pages use the same design-space coordinates as the main process.
+// Scale the whole page independently of Chromium's per-origin zoom preferences.
+window.addEventListener('DOMContentLoaded', () => {
+  const scale = Number(new URLSearchParams(location.search).get('scale'));
+  if (!(scale >= 0.4 && scale <= 1)) return;
+  Object.assign(document.body.style, {
+    width: (100 / scale) + '%',
+    height: (100 / scale) + '%',
+    transformOrigin: '0 0',
+    transform: 'scale(' + scale + ')',
+  });
+}, { once: true });
