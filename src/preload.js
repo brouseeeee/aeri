@@ -9,6 +9,8 @@ function subscribe(channel, callback) {
 }
 
 contextBridge.exposeInMainWorld('glass', {
+  onEditGlass: (callback) => subscribe('widget:editGlass', callback),
+  setTransparency: (value) => ipcRenderer.send('glass:transparency', value),
   onState: (callback) => subscribe('widget:state', callback),
   onVolume: (callback) => subscribe('widget:volume', callback),
   onSeek: (callback) => subscribe('widget:seek', callback),
