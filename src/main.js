@@ -19,7 +19,8 @@ const ROOT = path.join(__dirname, '..');
 // Keep these values in sync with the layout custom properties in style.css.
 const STAGE_PADDING = 20;
 // Render at the original design dimensions, with a compact native window in DIP.
-const OVERLAY_SCALE = 0.5;
+const overlaySizes = [0.4, 0.5, 0.65, 1];
+let overlayScale = 0.4;
 const PANEL_GAP = 16;
 function customLayout() {
   return materialStyle
@@ -206,8 +207,8 @@ function cursorInsidePanel() {
   const point = screen.getCursorScreenPoint();
   const bounds = win.getBounds();
   const rects = panelRects({ x: 0, y: 0 });
-  const x = (point.x - bounds.x) / OVERLAY_SCALE;
-  const y = (point.y - bounds.y) / OVERLAY_SCALE;
+  const x = (point.x - bounds.x) / overlayScale;
+  const y = (point.y - bounds.y) / overlayScale;
   return [rects.player, rects.volume].filter(Boolean).some(
     (rect) =>
       x >= rect.x &&
@@ -273,6 +274,7 @@ function saveCorner() {
 function loadSettings() {
   try {
     const data = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    if (overlaySizes.includes(data?.overlayScale)) overlayScale = data.overlayScale;
     windows10Style = Boolean(data && data.windows10Style === true);
     windows11Style = Boolean(data && data.windows11Style === true);
     if (windows10Style && windows11Style) windows11Style = false;
@@ -290,6 +292,7 @@ function saveSettings() {
     fs.writeFileSync(
       settingsFile,
       JSON.stringify({
+        overlayScale,
         liquidGlass,
         materialStyle,
         windows10Style,
@@ -334,7 +337,7 @@ function setWidgetStyle(style) {
 
 function windowSize() {
   const { width, height } = designSize();
-  return { width: Math.ceil(width * OVERLAY_SCALE), height: Math.ceil(height * OVERLAY_SCALE) };
+  return { width: Math.ceil(width * overlayScale), height: Math.ceil(height * overlayScale) };
 }
 
 function designSize() {
@@ -994,7 +997,6 @@ function createWindow() {
     alwaysOnTop: true,
     acceptFirstMouse: true,
     webPreferences: {
-      zoomFactor: OVERLAY_SCALE,
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       sandbox: true,
@@ -1038,7 +1040,7 @@ function createWindow() {
   loadRenderer();
 
   win.webContents.on('did-finish-load', () => {
-    win.webContents.setZoomFactor(OVERLAY_SCALE);
+    win.webContents.setZoomFactor(1);
     rendererReady = true;
     log('renderer ready');
     const initialDisplay = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
@@ -1076,6 +1078,7 @@ function loadRenderer() {
 
   win.loadFile(page, {
     query: {
+      scale: String(overlayScale),
       side: windowSide,
       vertical: windowVertical,
       theme: materialStyle ? 'material' : liquidGlass ? 'liquid' : 'windows',
@@ -1171,6 +1174,24 @@ function refreshTrayMenu() {
       type: 'radio',
       checked: windows11Style,
       click: () => setWidgetStyle('windows-11'),
+    },
+    {
+      label: 'Размер виджета',
+      submenu: overlaySizes.map((scale) => ({
+        label: Math.round(scale * 100) + '%',
+        type: 'radio',
+        checked: scale === overlayScale,
+        click: () => {
+          overlayScale = scale;
+          saveSettings();
+          refreshTrayMenu();
+          if (win && !win.isDestroyed()) {
+            positionWindow(screen.getDisplayMatching(win.getBounds()));
+            loadRenderer();
+            showWidget('manual');
+          }
+        },
+      })),
     },
     {
       label: 'Настройки',
