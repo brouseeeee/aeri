@@ -18,11 +18,12 @@ const { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 // Keep these values in sync with the layout custom properties in style.css.
 const STAGE_PADDING = 20;
-const PLAYER = { width: 360, height: 128 };
-const VOLUME = { width: 40, height: 128 };
 const PANEL_GAP = 10;
-const WINDOW_WIDTH = PLAYER.width + VOLUME.width + PANEL_GAP + STAGE_PADDING * 2;
-const WINDOW_HEIGHT = Math.max(PLAYER.height, VOLUME.height) + STAGE_PADDING * 2;
+function customLayout() {
+  return materialStyle
+    ? { width: 460, height: 192, volume: 64, gap: 12 }
+    : { width: 480, height: 176, volume: 49, gap: 13 };
+}
 const WINDOWS10_WINDOW = { width: 568, height: 176 };
 const WINDOWS11_WINDOW = { width: 544, height: 178 };
 const PLAYER_WINDOWS11 = { width: 480 };
@@ -57,6 +58,7 @@ let appIconRequest = 0;
 
 let windowSide = 'right';
 let windowVertical = 'bottom';
+let materialStyle = false;
 let liquidGlass = true;
 let windows10Style = false;
 let windows11Style = false;
@@ -187,37 +189,14 @@ function panelRects(bounds) {
     };
   }
 
+  const { width, height, volume, gap } = customLayout();
+  const x = bounds.x + STAGE_PADDING;
   const y = bounds.y + STAGE_PADDING;
-  if (windowSide === 'left') {
-    return {
-      player: {
-        x: bounds.x + STAGE_PADDING,
-        y,
-        width: PLAYER.width,
-        height: PLAYER.height,
-      },
-      volume: {
-        x: bounds.x + STAGE_PADDING + PLAYER.width + PANEL_GAP,
-        y,
-        width: VOLUME.width,
-        height: VOLUME.height,
-      },
-    };
-  }
   return {
-    player: {
-      x: bounds.x + STAGE_PADDING + VOLUME.width + PANEL_GAP,
-      y,
-      width: PLAYER.width,
-      height: PLAYER.height,
-    },
-    volume: {
-      x: bounds.x + STAGE_PADDING,
-      y,
-      width: VOLUME.width,
-      height: VOLUME.height,
-    },
+    player: { x: x + volume + gap, y, width, height },
+    volume: { x, y, width: volume, height },
   };
+
 }
 
 function cursorInsidePanel() {
@@ -294,7 +273,8 @@ function loadSettings() {
     if (windows10Style && windows11Style) windows11Style = false;
     showOnTrackChange = !data || data.showOnTrackChange !== false;
     showOnVolumeChange = !data || data.showOnVolumeChange !== false;
-    liquidGlass = !windows10Style && !windows11Style;
+    materialStyle = !windows10Style && !windows11Style && data?.materialStyle === true;
+    liquidGlass = !windows10Style && !windows11Style && !materialStyle;
   } catch {
     /* first launch or unreadable settings */
   }
@@ -306,6 +286,7 @@ function saveSettings() {
       settingsFile,
       JSON.stringify({
         liquidGlass,
+        materialStyle,
         windows10Style,
         windows11Style,
         showOnTrackChange,
@@ -333,6 +314,7 @@ function setBooleanSetting(name, value) {
 }
 
 function setWidgetStyle(style) {
+  materialStyle = style === 'material';
   liquidGlass = style === 'liquid-glass';
   windows10Style = style === 'windows-10';
   windows11Style = style === 'windows-11';
@@ -348,7 +330,8 @@ function setWidgetStyle(style) {
 function windowSize() {
   if (windows10Style) return WINDOWS10_WINDOW;
   if (windows11Style) return WINDOWS11_WINDOW;
-  return { width: WINDOW_WIDTH, height: WINDOW_HEIGHT };
+  const { width, height, volume, gap } = customLayout();
+  return { width: width + volume + gap + 2 * STAGE_PADDING, height: height + 2 * STAGE_PADDING };
 }
 
 function hasThemeEdgeGap() {
@@ -1080,6 +1063,7 @@ function loadRenderer() {
     query: {
       side: windowSide,
       vertical: windowVertical,
+      theme: materialStyle ? 'material' : liquidGlass ? 'liquid' : 'windows',
       glass: liquidGlass ? 'on' : 'off',
       windows10Style: windows10Style ? 'on' : 'off',
       windows11Style: windows11Style ? 'on' : 'off',
@@ -1151,6 +1135,13 @@ function refreshTrayMenu() {
       type: 'radio',
       checked: liquidGlass,
       click: () => setWidgetStyle('liquid-glass'),
+    },
+    {
+      id: 'material',
+      label: 'Material 3 Expressive',
+      type: 'radio',
+      checked: materialStyle,
+      click: () => setWidgetStyle('material'),
     },
     {
       id: 'windows-10-style',

@@ -60,6 +60,7 @@ function applyLayout(layout) {
     volumeValue.removeAttribute('title');
   }
 }
+stage.dataset.theme = initialParams.get('theme') || 'windows';
 applyLayout({
   side: initialParams.get('side'),
   vertical: initialParams.get('vertical'),
@@ -142,6 +143,7 @@ function updateProgress() {
   const position = currentPosition();
   const ratio = duration > 0 ? clamp(position / duration, 0, 1) : 0;
   seekFill.style.transform = `scaleX(${ratio})`;
+  seek.style.setProperty('--progress', (ratio * 100) + '%');
   seekKnob.style.left = `${ratio * 100}%`;
 
   const elapsedText = formatTime(position);
@@ -301,6 +303,8 @@ function updateControlState() {
 
 function updateVolumeUi() {
   const percent = Math.round(volumeLevel * 100);
+  volumePanel.style.setProperty('--level', (volumeLevel * 100) + '%');
+  volumePanel.classList.toggle('filled', volumeLevel > 0.16);
   volumeFill.style.transform = `scaleY(${volumeLevel})`;
   volumeKnob.style.bottom = `${volumeLevel * 100}%`;
 
