@@ -74,53 +74,84 @@
 #stage[data-theme=material] .cover-shell {isolation:isolate;z-index:0;pointer-events:none}
 #stage[data-theme=material] :is(.meta,.ctrl,.seek-area) {z-index:2}
 
-/* Compact glass: use the current artwork as an in-window diffusion layer. */
+/* The desktop supplies the colour. Never paint a second copy of the album here. */
 #stage[data-theme=liquid] {
+  --type: "SF Pro Display","SF Pro","Aeri Segoe UI Variable","Segoe UI",sans-serif;
   & :is(.widget,.volume-panel) {
-    isolation:isolate;
+    isolation:auto;
+    background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.06) 38%,rgba(255,255,255,.025));
+    box-shadow:inset 0 7px 17px -9px #0001,inset 0 -7px 20px -12px #fff1;
+    backdrop-filter:none;
+  }
+  & .cover-glow {display:none}
+  & .widget {--edge-radius:66px}
+  & .volume-panel {--edge-radius:60px}
+  & .ctrl {
+    --edge-radius:50%;
+    color:#fff;
+    border-radius:50%;
+    background:linear-gradient(150deg,#ffffff04,#00000006);
+    box-shadow:inset 2px 3px 8px -5px #0002;
+    backdrop-filter:blur(5px);
+    transition:background-color .15s,scale .15s;
+  }
+  /* A half-size mask keeps subpixel highlights on opposite arcs of the rim. */
+  & :is(.widget,.volume-panel,.ctrl)::before {
+    content:"";display:block;position:absolute;inset:0 auto auto 0;
+    width:200%;height:200%;box-sizing:border-box;padding:1.95px;opacity:.72;
+    transform:scale(.5);transform-origin:0 0;
+    border-radius:var(--edge-radius);
+    pointer-events:none;z-index:2;box-shadow:none;
     background:
-      radial-gradient(ellipse at 12% 0%, #fff2, transparent 55%),
-      linear-gradient(155deg,#232630cc,#0e111ad6 68%,#242532bf);
-    box-shadow:inset 0 2px 6px #ffffff18,inset 0 -3px 8px #ffffff12,0 6px 16px -6px #0007;
-    backdrop-filter:blur(24px) saturate(155%);
-  }
-  & .cover-glow.has-art {
-    display:block;position:absolute;inset:0;pointer-events:none;
-    opacity:.43;mask-image:linear-gradient(100deg,#0006,#000);
-  }
-  & #coverBlur {
-    width:100%;height:100%;object-fit:cover;
-    filter:blur(45px) saturate(165%) brightness(.78);transform:scale(1.35);
-  }
-  & :is(.widget,.volume-panel)::before {
-    display:block;z-index:2;inset:0;padding:2px;box-shadow:none;
-    background:linear-gradient(145deg,#ffffffda,#fff3 26%,#fff1 47%,#fff6 80%,#ffffffa6);
+      radial-gradient(ellipse 40% 72% at 4% 5%,#ffffffa6,transparent),
+      radial-gradient(ellipse 45% 74% at 96% 95%,#ffffff70,transparent),
+      linear-gradient(132deg,#ffffff69,transparent 30%,#ffffff4d 51%,transparent 69%,#ffffff48);
     mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);
     mask-composite:exclude;
   }
+  & :is(.ctrl,.volume-panel)::before {
+    background:conic-gradient(from -45deg,#ffffffeb,transparent 19%,transparent 31%,#ffffffae 50%,transparent 69%,transparent 81%,#ffffffeb);
+  }
   & :is(.widget,.volume-panel):hover::before {
-    background:radial-gradient(130px at var(--light-x,20%) var(--light-y,0%),white,#fff4),linear-gradient(145deg,#fff8,transparent,#fff5);
+    background:radial-gradient(250px at var(--light-x,20%) var(--light-y,0%),#fffa,transparent),
+      linear-gradient(135deg,#fff9,transparent 30%,#fff2 52%,transparent 68%,#fff7);
   }
-  & .cover-shell {box-shadow:0 6px 18px #0007}
-  & .meta {top:9px;width:272px}
-  & .title {font:650 22px/25px "SF Pro","Aeri Segoe UI Variable",system-ui;color:white}
-  & .artist {font:500 18px/21px "SF Pro","Aeri Segoe UI Variable",system-ui;color:#ffffffbf}
-  & .time-row {font:550 16px/20px "Aeri Segoe UI Variable",system-ui;color:#ffffffce}
-  & .ctrl {
-    color:white;
-    background:radial-gradient(100% 80% at 25% 0%,#ffffff36,transparent 70%),linear-gradient(155deg,#ffffff13,#ffffff08);
-    box-shadow:inset 1px 2px 2px #ffffff80,inset -1px -2px 2px #ffffff42,0 4px 8px #0003;
-    backdrop-filter:blur(10px) saturate(145%);
-    transition:scale .22s cubic-bezier(.2,1.6,.4,1),box-shadow .2s,background .2s;
+  & .ctrl:hover {background-color:#ffffff12;scale:1.035}
+  & .ctrl:active {scale:.95}
+  & .cover-shell {box-shadow:4px 4px 14px 6px #0004}
+  & .cover-wrap {border-radius:20px;box-shadow:none;background:transparent}
+  & .meta {left:22px;top:20px;width:272px}
+  & .title {font:600 14.5px/18px var(--type);color:#ffffffdf;text-shadow:none}
+  & .artist {font:470 12px/17px var(--type);color:#ffffff69;text-shadow:none}
+  & .time-row {font:500 10.5px/12px var(--type);color:#ffffffa8;text-shadow:none;letter-spacing:0px;height:12px}
+  & .skip svg {width:25px;height:25px}
+  & #playButton .icon-play {width:38px;height:38px}
+  & #playButton .icon-play path {
+    d:path("M6 5.8 Q6 3.8 7.8 4.8 L18.2 10.8 Q20 12 18.2 13.2 L7.8 19.2 Q6 20.2 6 18.2 Z");
   }
-  & #playButton {background-color:#ffffff12}
-  & .ctrl:hover {scale:1.09;box-shadow:inset 1px 2px 3px #fffc,inset -1px -2px 3px #fff6,0 4px 12px #0004}
-  & .ctrl:active {scale:.96}
-  & :is(.seek-rail,.volume-rail) {background:#ffffff38;box-shadow:inset 0 1px 2px #0005}
-  & .volume-rail {width:12px}
-  & .volume-button {width:32px;height:32px;margin-top:0}
-  & .volume-button svg {width:28px;height:28px}
+  & .seek-area {top:127px}
+  & :is(.seek-rail,.volume-rail) {
+    background:#ffffff1a;
+    backdrop-filter:brightness(1.43) saturate(165%);
+    box-shadow:inset 0 .6px 1px #ffffff85,inset 0 -.6px 1px #ffffff48;
+  }
+  & .seek-fill {transform:none!important;width:var(--progress,0%)}
+  & .volume-fill {transform:none!important;height:var(--level,50%)}
+  & .volume-button {width:28px;height:24px;margin-top:0}
+  & .volume-button svg {width:20px;height:20px}
+  & .vol-wave {stroke-opacity:.55}
   @media (prefers-reduced-motion:reduce) {
     & .ctrl {transition:none;scale:1;transform:none}
+  }
+}
+
+/* Keep metadata legible when the user has selected a compact tray preset. */
+@media (max-width: 400px) {
+  #stage[data-theme=liquid] {
+    & .meta {top:11px}
+    & .title {font-size:20px;line-height:24px}
+    & .artist {font-size:16px;line-height:21px}
+    & .time-row {font-size:14px;line-height:18px;height:18px}
+    & :is(.widget,.volume-panel,.ctrl)::before {opacity:.94;padding:2.5px}
   }
 }
