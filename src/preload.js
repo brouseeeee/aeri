@@ -36,7 +36,7 @@ contextBridge.exposeInMainWorld('glass', {
 // Scale the whole page independently of Chromium's per-origin zoom preferences.
 window.addEventListener('DOMContentLoaded', () => {
   const scale = Number(new URLSearchParams(location.search).get('scale'));
-  if (!(scale >= 0.4 && scale <= 1)) return;
+  if (!(scale >= 0.4 && scale <= 1.5)) return;
   Object.assign(document.body.style, {
     width: (100 / scale) + '%',
     height: (100 / scale) + '%',
