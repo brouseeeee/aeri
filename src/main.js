@@ -19,8 +19,9 @@ const ROOT = path.join(__dirname, '..');
 // Keep these values in sync with the layout custom properties in style.css.
 const STAGE_PADDING = 20;
 // Render at the original design dimensions, with a compact native window in DIP.
-const overlaySizes = [0.4, 0.5, 0.65, 1];
-let overlayScale = 0.4;
+const legacySizes = [0.4, 0.5, 0.65, 1];
+const overlaySizes = legacySizes.map(value => Number((value * 1.5).toFixed(3)));
+let overlayScale = overlaySizes[0];
 const PANEL_GAP = 16;
 function customLayout() {
   return materialStyle
@@ -274,7 +275,10 @@ function saveCorner() {
 function loadSettings() {
   try {
     const data = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
-    if (overlaySizes.includes(data?.overlayScale)) overlayScale = data.overlayScale;
+    // Migrate old presets once. The two sets of values are disjoint.
+    const oldIndex = legacySizes.indexOf(data?.overlayScale);
+    if (oldIndex >= 0) overlayScale = overlaySizes[oldIndex];
+    else if (overlaySizes.includes(data?.overlayScale)) overlayScale = data.overlayScale;
     windows10Style = Boolean(data && data.windows10Style === true);
     windows11Style = Boolean(data && data.windows11Style === true);
     if (windows10Style && windows11Style) windows11Style = false;
@@ -1178,7 +1182,7 @@ function refreshTrayMenu() {
     {
       label: 'Размер виджета',
       submenu: overlaySizes.map((scale) => ({
-        label: Math.round(scale * 100) + '%',
+        label: (scale * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%',
         type: 'radio',
         checked: scale === overlayScale,
         click: () => {
