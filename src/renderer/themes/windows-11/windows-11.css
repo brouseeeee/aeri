@@ -518,3 +518,11 @@
     animation: none;
   }
 }
+
+.stage[data-windows11-style="on"] {
+  & .time-row { font-size: 16px; font-weight: 500; }
+  & .time-elapsed, & .time-total { top: 0; }
+  & .time-total { left: auto; right: 0; }
+  & .seek-row { left: 66px; width: 122px; }
+  & .volume-value { width: 100%; }
+}
