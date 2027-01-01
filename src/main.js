@@ -22,6 +22,7 @@ const STAGE_PADDING = 20;
 const legacySizes = [0.4, 0.5, 0.65, 1];
 const overlaySizes = legacySizes.map(value => Number((value * 1.5).toFixed(3)));
 let overlayScale = overlaySizes[0];
+let glassTransparency = 85;
 const PANEL_GAP = 16;
 function customLayout() {
   return materialStyle
@@ -244,6 +245,7 @@ function sendLayout() {
     side: windowSide,
     vertical: windowVertical,
     glass: liquidGlass,
+    glassTransparency,
     windows10Style,
     windows11Style,
   });
@@ -276,6 +278,7 @@ function loadSettings() {
   try {
     const data = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     // Migrate old presets once. The two sets of values are disjoint.
+    if (Number.isInteger(data?.glassTransparency) && data.glassTransparency >= 0 && data.glassTransparency <= 100) glassTransparency = data.glassTransparency;
     const oldIndex = legacySizes.indexOf(data?.overlayScale);
     if (oldIndex >= 0) overlayScale = overlaySizes[oldIndex];
     else if (overlaySizes.includes(data?.overlayScale)) overlayScale = data.overlayScale;
@@ -297,6 +300,7 @@ function saveSettings() {
       settingsFile,
       JSON.stringify({
         overlayScale,
+        glassTransparency,
         liquidGlass,
         materialStyle,
         windows10Style,
@@ -1180,6 +1184,14 @@ function refreshTrayMenu() {
       click: () => setWidgetStyle('windows-11'),
     },
     {
+      label: 'Прозрачность Liquid Glass…',
+      visible: liquidGlass,
+      click: () => {
+        showWidget('manual');
+        send('widget:editGlass', glassTransparency);
+      },
+    },
+    {
       label: 'Размер виджета',
       submenu: overlaySizes.map((scale) => ({
         label: (scale * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%',
@@ -1211,6 +1223,16 @@ function refreshTrayMenu() {
 }
 
 function registerIpc() {
+  ipcMain.on('glass:transparency', (event, value) => {
+    if (event.sender !== win?.webContents || !liquidGlass ||
+        !Number.isInteger(value) || value < 0 || value > 100 || value === glassTransparency) return;
+    const previous = glassTransparency;
+    glassTransparency = value;
+    if (!saveSettings()) {
+      glassTransparency = previous;
+      sendLayout();
+    }
+  });
   ipcMain.on('glass:windowDrag:start', (_event, x, y) => beginWindowDrag(x, y));
   ipcMain.on('glass:windowDrag:move', (_event, x, y) => moveWindowDrag(x, y));
   ipcMain.on('glass:windowDrag:end', () => endWindowDrag());
