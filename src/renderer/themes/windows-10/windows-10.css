@@ -655,3 +655,6 @@ button::before {
     transition-duration: 0.01ms !important;
   }
 }
+.mixer { width: 100%; }
+.timeline { width: 100%; }
+.current-time, .end-time { font-size: 16px; font-weight: 500; }
