@@ -139,7 +139,7 @@ function setupSlider(root, vertical, onChange, onCommit, onInput = () => {}) {
 
   root.addEventListener("keydown", (event) => {
     if (root === progressRoot && (!duration || !canSeek)) return;
-    const direction = vertical ? -1 : 1;
+    const direction = 1;
     let next;
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       next = current + direction * 0.02;
@@ -154,6 +154,7 @@ function setupSlider(root, vertical, onChange, onCommit, onInput = () => {}) {
     }
     event.preventDefault();
     window.glass.interaction(true);
+    cancelAnimation();
     apply(next);
     onCommit(current);
     window.glass.interaction(false);
@@ -168,7 +169,7 @@ function setupSlider(root, vertical, onChange, onCommit, onInput = () => {}) {
   return {
     animateTo,
     setValue: (value) => {
-      if (!dragging) apply(value);
+      if (!dragging) { cancelAnimation(); apply(value); }
     },
     getValue: () => current,
     isDragging: () => dragging,
@@ -215,7 +216,7 @@ let volume = null;
 let progressTimer = null;
 let volumeInputTimer = null;
 let volumeChangeTimer = null;
-let lastVolumeInputAt = 0;
+let lastVolumeInputAt = -Infinity;
 let pendingVolumeInput = null;
 
 function setPlaybackIcon(value) {
@@ -424,6 +425,20 @@ if (progressRoot) {
 }
 
 if (mixerRoot) {
+  mixerRoot.setAttribute("aria-orientation", "vertical");
+  mixerRoot.setAttribute("aria-label", "Громкость");
+  mixerRoot.closest(".volume-bar").addEventListener("wheel", (event) => {
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (!delta || volume.isDragging()) return;
+    event.preventDefault();
+    const next = clamp(volume.getValue() - Math.sign(delta) * 0.02);
+    volume.setValue(next);
+    if (muted && delta < 0) {
+      muted = false;
+      window.glass.setMuted(false);
+    }
+    flushVolumeInput(next);
+  }, { passive: false });
   volume = setupSlider(
     mixerRoot,
     true,
@@ -476,6 +491,7 @@ function handleState(state) {
       progressRoot.classList.add("disabled");
     }
     if (endTime) endTime.textContent = "-:--";
+    muted = Boolean(state.muted);
     if (typeof state.volume === "number") setVolume(state.volume, true);
     return;
   }
@@ -625,7 +641,7 @@ if (rootWindow) {
 window.glass.onState(handleState);
 window.glass.onVolume((payload) => {
   if (!payload) return;
-  if (typeof payload.volume === "number") setVolume(payload.volume, true);
+  if (typeof payload.volume === "number") setVolume(payload.volume, performance.now() - lastVolumeInputAt > 250);
   muted = Boolean(payload.muted);
 });
 window.glass.onSeek((payload) => {
